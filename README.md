@@ -143,6 +143,15 @@ python phase1/pair_b/src/server.py
 
 Then open the atlas at http://127.0.0.1:8874/ and the labeling tool at http://127.0.0.1:8874/viewer/. After changing labels, update the atlas with `python phase1/pair_b/src/build_training_atlas.py`.
 
+--- 
+### Phase 2, Pair A: 
+#### **Nearest-Neighbor Viewer**
+
+#### **Phantom Rabbit Investigation Notebook**
+During phase 1, we noticed that camera 282 produced an unusually high number of hallucinations (false-positive predictions) for `Sylvilagus brasiliensis`, a species beloning to the rabbit family. Therefore, in phase 2 we investigated why this might happen. \
+We checked the training data, looked at when the predictions occured, and used Grad-CAM to see which features the model focused on during training. Moreover, we performed a trigger occlusion test, which reduced the rabbit hallucinations a lot. The results can be found in the notebook: [`rabbit_hallucination.ipynb`](phase2/pair_a/notebooks/rabbit_hallucination.ipynb). \
+Further detatils are explained in [Phase 2 Pair A README](phase2/pair_a/README.md).
+
 ### Phase 2, Pair B:
 #### **Confusions: why does the background win? (story page)**
 
