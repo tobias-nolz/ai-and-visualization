@@ -9,6 +9,20 @@ This log tracks our AI interactions during Phase 2 (What did the model learn?) f
 
 ---
 
+## What changed when the pairs switched roles
+
+In Phase I, Pair A used GenAI to build linked views of the model's mistakes. Pair B built a viewer and checked training sequences by hand. Seeing animals leave while their labels stayed made Pair B look at the first and last frames across cameras (cf. [the Phase I reflection](../ai_reflection_midpoint.md#7-comparison-of-the-ai-aided-and-non-ai-pairs)). In Phase II, Pair A worked without GenAI and Pair B used it.
+
+Both pairs reused the background swaps. Pair A used a notebook to inspect the nearest training photos for the same cut-out on different backgrounds. It kept one neighbor per training sequence so a single burst could not fill the list. Pair B asked AI to split the winning class's lead by image region. Pair B checked that the rebuilt images gave the same predictions as in Phase I and that the score parts added up. The notebook showed which training photos the model saw as similar. The score breakdown showed how the background could tip the prediction toward the wrong species.
+
+On Camera 156, Pair A started by looking for a time-of-day pattern. The timestamps turned out to be unreliable. Pair A then used Grad-CAM to choose a patch to cover near the bottom of the image. On four selected frames, covering the patch lowered the mean rabbit probability from 66.3% to 6.4%. [Pair A's Phase II write-up](../phase2/pair_a/README.md#visualization-2-phantom-rabbit-investigation-notebook)
+
+Pair B initially asked AI for explanations and got a guess about rabbit-shaped rocks. Pair B then asked it to check what was pushing down the model's score for `empty`. AI ran a test that covered one equal-height strip at a time across 698 frames labeled empty. Covering the white footer raised the `empty` score the most with both black fill and average-color fill. Both tests pointed to the lower part of the image, and the strip comparison narrowed that down to the footer.
+
+Pair B also asked AI to try several dashboard designs. It produced three prototypes, and checking that round took about 90 minutes. AI reviewers found layout problems. Clicking through the dashboards showed Pair B how much text and how many plots still had to go. For the final version, Pair B asked AI to run a specific test first, checked the numbers, and built one linked view around the results. Pair B found AI most useful at that stage, when the pair already knew what to compare and how to check it.
+
+---
+
 ## Summary: Failure Patterns & Best Practices
 
 ### 1. Failure Patterns We Observed
