@@ -17,7 +17,7 @@ A standard confusion matrix with more than 100 classes is far too large to read 
 - **Community-clustered layout:** Instead of placing all species on one big circle, species that get confused with each other are grouped into separate clusters, making it much easier to spot related groups of mistakes.
 - **Focus view & sidebar:** Clicking a species puts it in the center of the graph and updates the sidebar on the right to show what it gets confused with, which camera traps had the most errors, and example photos of both the species and actual misclassified images.
 
-![Figure 1: Overview of the Species Confusion Network on the Test Set](docs/supplement/lisa-network-overview.jpg)
+![Figure 1: Overview of the Species Confusion Network on the Test Set](docs/supplement/lisa-network-overview.png)
 
 ---
 
@@ -25,29 +25,28 @@ A standard confusion matrix with more than 100 classes is far too large to read 
 
 #### Visually and Ecologically Similar Species Form Tight Confusion Clusters
 
-Zooming into the **monkey and squirrel cluster** (top-left of the Test Set network) reveals a densely interconnected subnetwork of monkey and squirrel species.
+Zooming into the **monkey and squirrel cluster** reveals a densely interconnected subnetwork of monkey and squirrel species confusions.
 
-![Figure 2: Monkey and squirrel confusion cluster highlighted in the test-set network](docs/supplement/lisa-monkey-squirrel.jpg)
+![Figure 2: Monkey and squirrel confusion cluster highlighted in the test-set network](docs/supplement/lisa-monkey-squirrel.png)
 
 
 **Observations & Interpretation:**
-The model frequently misclassifies different kinds of squirrels and monkeys with one another. Hovering over the nodes and edges to inspect representative photos makes these confusions intuitive: these animals share similar dark/brown fur coloration, compact silhouettes at camera-trap distance, and dense forest habitats. At the same time, many of these edges are concentrated at individual cameras, hinting at a pattern confirmed across our broader study. Confusions are strongly shaped by local camera viewpoint, lighting, and habitat context.
+The model frequently misclassifies different kinds of squirrels and monkeys with one another. Hovering over the nodes and edges to inspect representative photos makes these confusions intuitive: these animals share similar dark/brown fur coloration, compact silhouettes at camera-trap distance, and live in dense forest habitats.
 
 ---
 
 #### Confusions Are Asymmetric 
 
-Focusing on **L'Hoest's monkey** (`Cercopithecus lhoesti`) centers the node in the starburst view and breaks down its incoming versus outgoing errors in the sidebar.
+Focusing on **L'Hoest's monkey** (`Cercopithecus lhoesti`) centers the node in the view and breaks down its incoming versus outgoing errors in the sidebar.
 
-![Figure 3: Focused starburst view and sidebar for L'Hoest's monkey showing asymmetric confusion flows](docs/supplement/lisa-monkey-focus.jpg)
+![Figure 3: Focused view and sidebar for L'Hoest's monkey showing asymmetric confusion flows](docs/supplement/lisa-monkey-focus.png)
 
 
-**Observations:**
+**Observation:**
 - Comparing the incoming and outgoing arrow widths and sidebar rankings reveals a pronounced **directional asymmetry**. In particular, the **black-fronted duiker** (`Cephalophus nigrifrons`) is mistaken for L'Hoest's monkey substantially more often than L'Hoest's monkey is mistaken for the black-fronted duiker.
-- More broadly across the network, less frequent or visually ambiguous forest species disproportionately funnel into a smaller set of high-volume "sink" species rather than being confused symmetrically.
 
 **Interpretation:**
-An undirected similarity matrix would hide this directionality. The directed network shows that misclassifications do not simply reflect symmetric visual resemblance between two animals. They also reflect class-prior and camera-habitat bias in the fine-tuned ERM classifier, where common forest classes absorb ambiguous sightings of co-occurring species.
+An undirected similarity matrix would hide this directionality. The directed network shows that misclassifications do not simply reflect symmetric visual resemblance between two animals. They can also reflect class-prior and camera-habitat bias in the classifier, where common forest classes absorb ambiguous sightings of co-occurring species.
 
 ---
 
