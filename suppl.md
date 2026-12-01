@@ -10,12 +10,12 @@ This document collects additional visualizations and findings from Phase I and P
 
 In Phase I, our first research question asked: **Which species does the fine-tuned ResNet-50 confuse, and how much do the camera and its surroundings shape these errors?**
 
-A standard confusion matrix with more than 100 classes is far too large to read at a glance. We therefore built an interactive **Directed Species Confusion Network** (`phase1/pair_a/src/species_confusion_network.py`) paired with a linked inspection sidebar:
+A standard confusion matrix with more than 100 classes is far too large to read at a glance. We therefore built an interactive **Directed Species Confusion Network** ([`phase1/pair_a/src/species_confusion_network.py`](phase1/pair_a/src/species_confusion_network.py)) paired with a linked inspection sidebar:
 
 - **Nodes (species):** Circle **size** encodes class frequency, **color** encodes per-class error rate.
-- **Directed edges (confusion flows):** Curved arrows point from the **true species → predicted species**, with **arrow width** encoding confusion volume/strength. Routing edges with gentle Bezier curves keeps reciprocal confusions visually separated.
-- **Community-clustered layout:** Connected species subgraphs are grouped into visual clusters rather than placed on a single circle, making ecological and visual confusion neighborhoods immediately legible.
-- **Focused starburst & photo inspection sidebar:** Clicking any species transitions into a starburst layout centered on that class and updates a linked sidebar with incoming/outgoing confusion bar charts, top error-producing camera traps, and side-by-side camera-trap photos (representative species photos and actual misclassified frames).
+- **Directed edges (confusion flows):** Curved arrows point from the **true species → predicted species**, with **arrow width** encoding confusion volume/strength. 
+- **Community-clustered layout:** Instead of placing all species on one big circle, species that get confused with each other are grouped into separate clusters, making it much easier to spot related groups of mistakes.
+- **Focus view & sidebar:** Clicking a species puts it in the center of the graph and updates the sidebar on the right to show what it gets confused with, which camera traps had the most errors, and example photos of both the species and actual misclassified images.
 
 ![Figure 1: Overview of the Species Confusion Network on the Test Set](docs/supplement/lisa-network-overview.jpg)
 
