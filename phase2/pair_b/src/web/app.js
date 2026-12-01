@@ -9,11 +9,9 @@
     cohort: "all",       // "all" | "night" | "day"
     mode: "baseline",    // "baseline" | "cover_bar" | "zero_r13" | "zero_r12_13" | "zero_r6_7"
     knnBackbone: "ft",   // "ft" | "frozen"
-    knnScope: "pred",    // "pred" (ExMatchina predicted class) | "all" (unfiltered)
+    knnScope: "pred",     // "pred" (ExMatchina predicted class) | "all" (unfiltered)
     frameIdx: 0,
     prevAllFrameIdx: 0,
-    hoverStrip: null,
-    stripVbW: 196,
   };
 
   const $ = (id) => document.getElementById(id);
@@ -71,7 +69,7 @@
     tooltip.style.display = "none";
   }
 
-  // Exact object-fit:contain bounding box placement (0.0px drift at any aspect ratio or resize)
+  // Exact object-fit:contain bounding box placement measured from actual rendered img rect
   function placeBbox(boxEl, imgEl, bbox) {
     if (!boxEl || !imgEl || !Array.isArray(bbox) || bbox.length !== 4) {
       if (boxEl) boxEl.style.display = "none";
@@ -84,14 +82,14 @@
       boxEl.style.display = "none";
       return;
     }
-    const cw = parent.clientWidth;
-    const ch = parent.clientHeight;
-    if (!cw || !ch) return;
-    const scale = Math.min(cw / nw, ch / nh);
+    const pRect = parent.getBoundingClientRect();
+    const iRect = imgEl.getBoundingClientRect();
+    if (!iRect.width || !iRect.height) return;
+    const scale = Math.min(iRect.width / nw, iRect.height / nh);
     const rw = nw * scale;
     const rh = nh * scale;
-    const ox = (cw - rw) / 2;
-    const oy = (ch - rh) / 2;
+    const ox = (iRect.left - pRect.left - parent.clientLeft) + (iRect.width - rw) / 2;
+    const oy = (iRect.top - pRect.top - parent.clientTop) + (iRect.height - rh) / 2;
     const [x0, y0, x1, y1] = bbox;
     boxEl.style.left = `${ox + x0 * rw}px`;
     boxEl.style.top = `${oy + y0 * rh}px`;
@@ -108,218 +106,180 @@
   imageDialog.addEventListener("click", (ev) => {
     if (ev.target === imageDialog) imageDialog.close();
   });
+  imageDialog.addEventListener("close", () => {
+    activeDialogBbox = null;
+    $("dialogBbox").style.display = "none";
+  });
 
   function openZoom(title, imgUrl, caption, bbox = null) {
     const img = $("dialogImg");
     const box = $("dialogBbox");
     activeDialogBbox = bbox;
     box.style.display = "none";
-    img.onload = () => placeBbox(box, img, activeDialogBbox);
+    const syncDialogBox = () => {
+      if (!imageDialog.open) return;
+      requestAnimationFrame(() => {
+        if (imageDialog.open) placeBbox(box, img, activeDialogBbox);
+      });
+    };
+    img.onload = syncDialogBox;
     img.removeAttribute("src");
     $("dialogTitle").textContent = title;
     $("dialogCaption").textContent = caption;
     imageDialog.showModal();
     img.src = imgUrl;
-    if (img.complete && img.naturalWidth) placeBbox(box, img, activeDialogBbox);
+    if (img.complete && img.naturalWidth) syncDialogBox();
   }
 
-  // =========================================================================
-  // EXACT 1:1 SQUARE PHOTO + 0 PX VERTICAL ALIGNMENT FOR 18-STRIP CHART
-  // =========================================================================
   function syncSpatialSquare() {
     const pair = $("spatialPair");
-    const photoBox = $("photoBox");
-    const stripCol = $("stripCol");
-    if (!pair || !photoBox || !stripCol) return;
+    const side = Math.max(0, Math.floor(Math.min(pair.clientWidth, pair.clientHeight) - 2));
+    const box = $("photoBox");
+    box.style.width = box.style.height = `${side}px`;
+  }
 
-    const availW = pair.clientWidth;
-    const availH = pair.clientHeight;
-    if (availW <= 0 || availH <= 0) return;
-
-    const gap = 10;
-    const minStripW = 166;
-    const maxStripW = 224;
-    const side = Math.max(180, Math.floor(Math.min(availH - 2, availW - minStripW - gap)));
-    const stripW = Math.max(minStripW, Math.min(maxStripW, Math.floor(availW - side - gap)));
-
-    photoBox.style.width = `${side}px`;
-    photoBox.style.height = `${side}px`;
-    stripCol.style.width = `${stripW}px`;
-    stripCol.style.height = `${side}px`;
-
-    // Match viewBox aspect ratio to rendered CSS box so SVG text/markers never distort
-    // AND y=0..448 maps identically pixel-for-pixel to the 448x448 photo box!
-    const nextVbW = Math.max(165, Math.round((stripW / side) * 448));
-    if (Math.abs(nextVbW - state.stripVbW) >= 2 && state.data) {
-      state.stripVbW = nextVbW;
-      renderStripChart();
-    } else {
-      state.stripVbW = nextVbW;
-    }
+  function renderFooterExample(data, cohort, animal) {
+    const example = data.frames.find((frame) => !frame.is_real_animal
+      && (cohort === "all" || frame.lighting === cohort)
+      && frame.maps.target_common.toLowerCase() === animal.toLowerCase());
+    const ctx = $("layerExample").getContext("2d");
+    ctx.clearRect(0, 0, 14, 14);
+    if (example) drawDivergingGrid(ctx, example.maps.l49_contrastive, 14, true);
   }
 
   // =========================================================================
-  // COLUMN 1: LAYER 1..49 CONTRASTIVE GRAD-CAM + BASELINE COHORT BAR
+  // COLUMN 1: CONTRASTIVE GRAD-CAM ATTRIBUTION BY LAYER
   // =========================================================================
   function renderCol1() {
     const { data, cohort } = state;
-    const traj = data.layer_trajectories[cohort];
-    const stages = traj.stages;
-    const meta = data.meta;
-
-    $("col1ObjTag").textContent = `Target: ${traj.objective_label}`;
+    const { stages, objective_label: objective } = data.layer_trajectories[cohort];
+    const animal = objective.split(" − ")[0];
+    renderFooterExample(data, cohort, animal);
+    $("layerObjective").textContent = `Contrastive Grad-CAM · ${objective.replace(" − ", " vs. ")}`;
 
     const svg = $("layerChart");
-    svg.innerHTML = "";
-    const W = 408;
-    const H = 286;
+    const W = svg.clientWidth;
+    const H = svg.clientHeight;
+    if (W < 150 || H < 100) return;
+    const first = stages[0];
+    const last = stages.at(-1);
+    svg.replaceChildren();
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.setAttribute("aria-label",
+      `Footer heat share across five layers. Divide the pooled positive ${objective} Grad-CAM heat in the footer band by all pooled positive heat. ` +
+      `At layer ${last.depth}, ${fmtPct(last.ft_ctr_pct)} for the fine-tuned model and ` +
+      `${fmtPct(last.frozen_ctr_pct)} for the frozen ImageNet control on the same frames.`);
 
-    const m = { t: 18, r: 58, b: 36, l: 38 };
-    const pw = W - m.l - m.r;
-    const ph = H - m.t - m.b;
+    const left = 40;
+    const right = W - 13;
+    const top = 13;
+    const bottom = H - 42;
+    const xAt = (depth) => left + 8 + (right - left - 16) * (depth - first.depth) / (last.depth - first.depth);
+    const yAt = (pct) => bottom - (bottom - top) * pct / 100;
 
-    const xAt = (i) => m.l + (i / (stages.length - 1)) * pw;
-    const yAt = (pct) => m.t + ph * (1 - Math.max(0, Math.min(100, pct)) / 100);
+    const late = stages.at(-2);
+    const lateX = xAt(late.depth) - 10;
+    el("rect", { x: lateX, y: top, width: right - lateX, height: bottom - top, fill: "#fcf6e9" }, svg);
 
-    // Gridlines & Y-axis
     for (const tick of [0, 25, 50, 75, 100]) {
       const y = yAt(tick);
       el("line", {
-        x1: m.l, y1: y, x2: xAt(4) + 14, y2: y,
-        stroke: tick === 0 ? "#bbb" : "#ececec",
-        "stroke-width": 1,
+        x1: left, y1: y, x2: right, y2: y,
+        stroke: tick === 0 ? "#97a3ae" : "#e3e7ec",
       }, svg);
-      const t = el("text", {
-        x: m.l - 6, y: y + 3.5, "text-anchor": "end",
-        "font-size": 10.5, fill: "#666",
-      }, svg);
-      t.textContent = `${tick}%`;
+      el("text", {
+        x: left - 7, y: y + 4, "text-anchor": "end", "font-size": 11, fill: "#4d5965",
+      }, svg).textContent = `${tick}%`;
     }
 
-    // Well-spaced Layer 50 (fc) vertical marker on far right (38 px past Layer 49 -> zero overlap!)
-    const xFc = xAt(4) + 38;
-    el("line", {
-      x1: xFc, y1: m.t, x2: xFc, y2: m.t + ph,
-      stroke: "#d4d4d4", "stroke-dasharray": "2,3", "stroke-width": 1,
-    }, svg);
-    const fcLbl = el("text", {
-      x: xFc, y: m.t + ph + 16, "text-anchor": "middle",
-      "font-size": 9.5, fill: "#888",
-    }, svg);
-    fcLbl.textContent = "L50";
-    const fcSub = el("text", {
-      x: xFc, y: m.t + ph + 27, "text-anchor": "middle",
-      "font-size": 9, fill: "#999",
-    }, svg);
-    fcSub.textContent = "(fc)";
-
-    // X-axis stage labels
-    stages.forEach((s, i) => {
-      const x = xAt(i);
-      el("line", {
-        x1: x, y1: m.t + ph, x2: x, y2: m.t + ph + 4,
-        stroke: "#aaa", "stroke-width": 1,
+    const series = [
+      { key: "ctrl_ctr_pct", stroke: "var(--other-line)", fill: "var(--other-line)", dash: "1 5", width: 2, radius: 2.8, marker: "diamond" },
+      { key: "frozen_ctr_pct", stroke: "var(--frozen-line)", fill: "white", dash: "8 4", width: 2.2, radius: 3.4, marker: "square" },
+      { key: "ft_ctr_pct", stroke: "var(--model)", fill: "var(--model-fill)", width: 2.8, radius: 4.5, marker: "circle" },
+    ];
+    for (const { key, stroke, fill, dash, width, radius, marker } of series) {
+      const points = stages.map((s) => `${xAt(s.depth)},${yAt(s[key])}`).join(" ");
+      el("polyline", {
+        points, fill: "none", stroke, "stroke-width": width,
+        "stroke-dasharray": dash, "stroke-linecap": "round", "stroke-linejoin": "round",
       }, svg);
-      const lbl = el("text", {
-        x, y: m.t + ph + 16, "text-anchor": "middle",
-        "font-size": 10.5, "font-weight": s.depth >= 40 ? "700" : "400",
-        fill: s.depth >= 40 ? "#111" : "#555",
-      }, svg);
-      lbl.textContent = s.label;
-      const sub = el("text", {
-        x, y: m.t + ph + 27, "text-anchor": "middle",
-        "font-size": 9, fill: "#888",
-      }, svg);
-      sub.textContent = `${s.grid}×${s.grid}`;
-    });
+      for (const stage of stages) {
+        const x = xAt(stage.depth);
+        const y = yAt(stage[key]);
+        const style = { fill, stroke, "stroke-width": 1.5 };
+        if (marker === "circle") {
+          el("circle", { cx: x, cy: y, r: radius, ...style }, svg);
+        } else {
+          el("rect", {
+            x: x - radius, y: y - radius, width: 2 * radius, height: 2 * radius,
+            transform: marker === "diamond" ? `rotate(45 ${x} ${y})` : null,
+            ...style,
+          }, svg);
+        }
+      }
+    }
 
-    const linePath = (key) =>
-      stages.map((s, i) => `${i === 0 ? "M" : "L"}${xAt(i).toFixed(1)},${yAt(s[key]).toFixed(1)}`).join(" ");
-
-    // 1. Normal empty control (dotted gray)
-    el("path", {
-      d: linePath("ctrl_ctr_pct"),
-      fill: "none", stroke: "#aaaaaa", "stroke-width": 1.6, "stroke-dasharray": "2,3",
-    }, svg);
-
-    // 2. Frozen ImageNet Linear Probe (faint dashed slate)
-    el("path", {
-      d: linePath("frozen_ctr_pct"),
-      fill: "none", stroke: "#7a8694", "stroke-width": 1.9, "stroke-dasharray": "5,4",
-    }, svg);
-
-    // 3. Fine-Tuned ResNet-50 (bold gold/amber)
-    el("path", {
-      d: linePath("ft_ctr_pct"),
-      fill: "none", stroke: "#806000", "stroke-width": 2.7,
-    }, svg);
-
-    // Hover guide line
     const guide = el("line", {
-      x1: 0, y1: m.t, x2: 0, y2: m.t + ph,
-      stroke: "#111", "stroke-width": 1, "stroke-dasharray": "2,2", opacity: 0,
+      y1: top, y2: bottom, stroke: "#455364", "stroke-dasharray": "3 3", opacity: 0,
     }, svg);
+    const labelStyle = "paint-order:stroke;stroke:white;stroke-width:4px;stroke-linejoin:round;";
+    el("text", {
+      x: (left + right) / 2, y: H - 5, "text-anchor": "middle",
+      "font-size": 11.5, fill: "#4d5965",
+    }, svg).textContent = "ResNet-50 layer (early → late)";
 
-    const haloStyle = "paint-order:stroke;stroke:#ffffff;stroke-width:3.5px;stroke-linejoin:round;";
+    stages.forEach((stage, i) => {
+      const x = xAt(stage.depth);
+      const isLate = stage.depth >= late.depth;
+      const isLast = stage === last;
+      el("line", { x1: x, x2: x, y1: bottom, y2: bottom + 5, stroke: "#97a3ae" }, svg);
+      el("text", {
+        x, y: bottom + 20, "text-anchor": "middle", "font-size": 11.5,
+        "font-weight": isLate ? 700 : 400, fill: "#374151",
+      }, svg).textContent = stage.depth;
 
-    // Points & clean haloed labels
-    stages.forEach((s, i) => {
-      const x = xAt(i);
-      const yFt = yAt(s.ft_ctr_pct);
-      const yFr = yAt(s.frozen_ctr_pct);
-      const yCt = yAt(s.ctrl_ctr_pct);
-
-      el("circle", { cx: x, cy: yCt, r: 2.4, fill: "#aaa" }, svg);
-      el("circle", { cx: x, cy: yFr, r: 3.6, fill: "white", stroke: "#7a8694", "stroke-width": 1.7 }, svg);
-      el("circle", { cx: x, cy: yFt, r: 4.6, fill: "#DDAA33", stroke: "#806000", "stroke-width": 1.8 }, svg);
-
-      if (i >= 2) {
-        const dy = -11;
-        const lbl = el("text", {
-          x, y: yFt + dy, "text-anchor": "middle",
-          "font-size": 11, "font-weight": "700", fill: "#806000", style: haloStyle,
-        }, svg);
-        lbl.textContent = fmtPct(s.ft_ctr_pct, 1);
+      if (i === 0 || isLate) {
+        el("text", {
+          x: isLast ? x + 3 : x, y: yAt(stage.ft_ctr_pct) - 12,
+          "text-anchor": isLast ? "end" : "middle", "font-size": isLast ? 17 : 12,
+          "font-weight": 700, fill: "#806000", style: labelStyle,
+        }, svg).textContent = fmtPct(stage.ft_ctr_pct);
       }
-      if (i === 4) {
-        // Place Frozen Layer 49 label cleanly above or below its dot away from Ctrl line
-        const placeAbove = s.frozen_ctr_pct >= s.ctrl_ctr_pct;
-        const fLbl = el("text", {
-          x: x + 4, y: yFr + (placeAbove ? -9 : 14), "text-anchor": "middle",
-          "font-size": 10, "font-weight": "600", fill: "#5c6875", style: haloStyle,
-        }, svg);
-        fLbl.textContent = fmtPct(s.frozen_ctr_pct, 1);
+      if (isLast) {
+        el("text", {
+          x: x + 3, y: yAt(stage.frozen_ctr_pct) - 10, "text-anchor": "end",
+          "font-size": 11.5, "font-weight": 700, fill: "var(--frozen-line)", style: labelStyle,
+        }, svg).textContent = fmtPct(stage.frozen_ctr_pct);
       }
 
-      const hitW = pw / (stages.length - 1);
+      const hitLeft = i === 0 ? left : (x + xAt(stages[i - 1].depth)) / 2;
+      const hitRight = isLast ? right : (x + xAt(stages[i + 1].depth)) / 2;
       const hit = el("rect", {
-        x: x - hitW / 2, y: m.t, width: hitW, height: ph,
+        x: hitLeft, y: top, width: hitRight - hitLeft, height: bottom - top,
         fill: "transparent", style: "cursor:help;",
       }, svg);
       hit.addEventListener("mouseenter", (ev) => {
         guide.setAttribute("x1", x);
         guide.setAttribute("x2", x);
         guide.setAttribute("opacity", "0.45");
-        let extra = "";
-        if (s.id === "layer4") {
-          extra = `<div class="tt-sep"></div>
-            <b>Layer 49 row breakdown (Fine-Tuned):</b><br>
-            Row 13 only (7.1% area): <b>${fmtPct(s.ft_ctr_r13_pct)}</b><br>
-            Rows 12–13 (14.3% area): <b>${fmtPct(s.ft_ctr_pct)}</b><br>
-            Rows 11–13 (21.4% area): <b>${fmtPct(s.ft_ctr_r11_13_pct)}</b><br>
-            Frozen ImageNet control (row 13 / rows 12–13): ${fmtPct(s.frozen_ctr_r13_pct)} / ${fmtPct(s.frozen_ctr_pct)}`;
-        }
+        const lastLayerDetail = isLast
+          ? `<div class="tt-sep"></div>
+             <b>Fine-tuned, bottom row alone:</b> ${fmtPct(stage.ft_ctr_r13_pct)}<br>
+             <b>Fine-tuned, bottom three rows:</b> ${fmtPct(stage.ft_ctr_r11_13_pct)}<br>
+             <b>Frozen, bottom row alone:</b> ${fmtPct(stage.frozen_ctr_r13_pct)}`
+          : "";
         showTooltip(ev, `
-          <b>${s.label}</b> (${s.grid}×${s.grid}, ${s.rows_label}, unif ${fmtPct(s.uniform_pct)})<br>
-          Fine-Tuned (${traj.objective_label}): <b class="ink-model">${fmtPct(s.ft_ctr_pct)}</b><br>
-          Frozen ImageNet control: <b>${fmtPct(s.frozen_ctr_pct)}</b><br>
-          Normal empty (${meta.n_other_test_empty} frames, ${meta.n_other_test_empty_cams} cams): <b>${fmtPct(s.ctrl_ctr_pct)}</b>
+          <b>${stage.label} · ${stage.grid}×${stage.grid} grid</b><br>
+          ${stage.rows_label} cover ${fmtPct(stage.uniform_pct)} of the grid.<br>
           <div class="tt-sep"></div>
-          Standard ReLU Grad-CAM clipped: <b>${fmtPct(s.ft_std_clip_pct)}</b><br>
-          Bar L2 energy (Fine-Tuned vs. ImageNet control): <b>${fmtPct(s.ft_l2_bar_pct)}</b> vs. ${fmtPct(s.frozen_l2_bar_pct)}<br>
-          Global Linear CKA (Fine-Tuned vs. ImageNet control): <b>${s.cka_vs_frozen.toFixed(3)}</b>
-          ${extra}
+          C156 fine-tuned: <b class="ink-model">${fmtPct(stage.ft_ctr_pct)}</b><br>
+          C156 frozen ImageNet: <b>${fmtPct(stage.frozen_ctr_pct)}</b><br>
+          Other empty cameras (${data.meta.n_other_test_empty_cams}): <b>${fmtPct(stage.ctrl_ctr_pct)}</b>
+          ${lastLayerDetail}
+          <div class="tt-sep"></div>
+          Standard ReLU Grad-CAM clipped: <b>${fmtPct(stage.ft_std_clip_pct)}</b><br>
+          Bar L2 energy (fine-tuned vs. frozen): <b>${fmtPct(stage.ft_l2_bar_pct)}</b> vs. ${fmtPct(stage.frozen_l2_bar_pct)}<br>
+          Global linear CKA: <b>${stage.cka_vs_frozen.toFixed(3)}</b>
         `);
       });
       hit.addEventListener("mousemove", moveTooltip);
@@ -328,45 +288,10 @@
         hideTooltip();
       });
     });
-
-    // Bottom Cohort Baseline Stacked Bar
-    const baseCoh = data.interventions.baseline.cohorts[cohort];
-    const cohNames = {
-      all: `Camera 156 empty (${baseCoh.n})`,
-      night: `Camera 156 Night IR (${baseCoh.n})`,
-      day: `Camera 156 Day RGB (${baseCoh.n})`,
-    };
-    $("cohortBarTitle").textContent = cohNames[cohort];
-    const frCoh = data.frozen_baseline.cohorts[cohort];
-    const frRP = frCoh.rabbit_pct + frCoh.paca_pct;
-    $("cohortBarMeta").textContent = `ImageNet control: ${fmtPct(frCoh.empty_pct, 1)} empty, ${fmtPct(frRP, 0)} rabbit/paca`;
-
-    const bar = $("cohortStackedBar");
-    bar.innerHTML = "";
-    const segs = [
-      { key: "rabbit", label: "Brazilian rabbit", short: "rabbit", pct: baseCoh.rabbit_pct, color: "#DDAA33" },
-      { key: "paca", label: "Lowland paca", short: "paca", pct: baseCoh.paca_pct, color: "#9c6a00" },
-      { key: "empty", label: "Empty", short: "empty", pct: baseCoh.empty_pct, color: "#004488" },
-      { key: "other", label: "Other species", short: "other", pct: baseCoh.other_pct, color: "#cccccc" },
-    ];
-    segs.forEach((sg) => {
-      const sp = document.createElement("span");
-      sp.style.width = `${Math.max(0, sg.pct)}%`;
-      sp.style.background = sg.color;
-      sp.title = `${sg.label}: ${fmtPct(sg.pct)}`;
-      bar.appendChild(sp);
-    });
-
-    $("cohortBreakdown").innerHTML = segs.map((sg) => `
-      <span class="cb-item" title="${sg.label}: ${fmtPct(sg.pct)}">
-        <span class="leg-swatch" style="background:${sg.color};${sg.key === "other" ? "border:1px solid #a8a8a8;" : ""}"></span>
-        <b>${fmtPct(sg.pct)}</b> ${sg.short}
-      </span>
-    `).join("");
   }
 
   // =========================================================================
-  // COLUMN 2: PHOTO + HEATMAP CANVAS + PIXEL-ALIGNED 18-STRIP OCCLUSION
+  // COLUMN 2: HEATMAP AND FOOTER COVER
   // =========================================================================
   function drawHeatmap(frame) {
     const canvas = $("heatCanvas");
@@ -380,24 +305,23 @@
     const shortTarget = maps.target_common === "Brazilian rabbit"
       ? "rabbit"
       : (maps.target_common === "Lowland paca" ? "paca" : maps.target_common.toLowerCase());
-    $("ctrPosLbl").textContent = `pushes ${shortTarget}`;
+    $("ctrPosLbl").textContent = `favors ${shortTarget}`;
 
     const ctrLegend = $("ctrLegend");
     if (state.mode === "cover_bar") {
       ctrLegend.style.opacity = "0.45";
-      $("mapNote").textContent = "Bottom 24 px covered on input";
+      $("mapNote").textContent = "";
       return;
     }
 
     ctrLegend.style.opacity = "1";
     const l49Active = state.mode === "zero_r13" || state.mode === "zero_r12_13" || state.mode === "zero_r6_7";
-    const basePrefix = l49Active ? "Baseline map · " : "";
     drawDivergingGrid(ctx, maps.l49_contrastive, 14);
     r12Guide.style.display = "block";
-    $("mapNote").textContent = `${basePrefix}Rows 12–13 hold ${fmtPct(maps.l49_ctr_r12_13_pct, 0)} of positive margin`;
+    $("mapNote").textContent = l49Active ? "Heatmap before row removal" : "";
   }
 
-  function drawDivergingGrid(ctx, gridFloat, sz) {
+  function drawDivergingGrid(ctx, gridFloat, sz, amberOnly = false) {
     let maxPos = 1e-6;
     let maxNeg = 1e-6;
     for (let r = 0; r < sz; r++) {
@@ -419,7 +343,7 @@
         const idx = (r * sz + c) * 4;
         if (raw > 0) {
           const norm = Math.min(1, raw / maxPos);
-          if (norm < 0.08) {
+          if (!amberOnly && norm < 0.08) {
             d[idx + 3] = 0;
           } else {
             d[idx] = Math.round(238 - norm * 28);
@@ -427,7 +351,7 @@
             d[idx + 2] = Math.round(48 - norm * 38);
             d[idx + 3] = Math.round(Math.pow(norm, 0.72) * 224);
           }
-        } else {
+        } else if (!amberOnly) {
           const norm = Math.min(1, -raw / maxNeg);
           if (norm < 0.12) {
             d[idx + 3] = 0;
@@ -442,147 +366,17 @@
     }
     octx.putImageData(imgData, 0, 0);
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(off, 0, 0, 448, 448);
-  }
-
-  function updateStripBand() {
-    const band = $("stripBand");
-    if (state.hoverStrip === null) {
-      band.style.display = "none";
-      return;
-    }
-    const y0 = 16 + state.hoverStrip * 24;
-    band.style.display = "block";
-    band.style.top = `${(y0 / 448) * 100}%`;
-    band.style.height = `${(24 / 448) * 100}%`;
-  }
-
-  function renderStripChart() {
-    const { data, cohort, mode } = state;
-    const isCover = mode === "cover_bar";
-    const strips = data.strips[cohort];
-    const svg = $("stripChart");
-    svg.innerHTML = "";
-
-    // Dynamic viewBox width matching CSS aspect ratio -> 0px vertical offset vs 448x448 photo & 0% text stretch!
-    const W = state.stripVbW;
-    const H = 448;
-    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    svg.setAttribute("preserveAspectRatio", "none");
-
-    // Wide unclipped range covering full dz0_black [-6.33, +9.39] across All, Night, and Day!
-    const xMin = -7.0;
-    const xMax = 10.5;
-    const padL = 8;
-    const padR = 8;
-    const xAt = (v) => padL + ((Math.max(xMin, Math.min(xMax, v)) - xMin) / (xMax - xMin)) * (W - padL - padR);
-    const x0 = xAt(0);
-
-    // Top 0..16 band: crisp axis ticks matching unused y=0..16 above Strip 0
-    for (const tk of [-6, -3, 0, 5, 10]) {
-      const x = xAt(tk);
-      const t = el("text", {
-        x, y: 12, "text-anchor": "middle",
-        "font-size": 10.5, fill: tk === 0 ? "#333" : "#888",
-        "font-weight": tk === 0 ? "700" : "400",
-      }, svg);
-      t.textContent = tk > 0 ? `+${tk}` : (tk < 0 ? `−${Math.abs(tk)}` : "0");
-    }
-
-    // Vertical reference lines across y=16..448
-    for (const tk of [-6, -3, 0, 5, 10]) {
-      const x = xAt(tk);
-      el("line", {
-        x1: x, y1: 16, x2: x, y2: 448,
-        stroke: tk === 0 ? "#999" : "#ececec",
-        "stroke-width": tk === 0 ? 1.1 : 1,
-      }, svg);
-    }
-
-    strips.forEach((st) => {
-      const yMid = st.y0 + 12;
-      const isBar = Boolean(st.is_bar);
-      const isActive = isBar && isCover;
-
-      if (isBar) {
-        el("rect", {
-          x: 0, y: st.y0, width: W, height: 24,
-          fill: isActive ? "#e1eef7" : "#fbf3db",
-        }, svg);
-      }
-
-      // Black-fill horizontal bar from x0 (unclipped!)
-      const xb = xAt(st.dz0_black);
-      el("rect", {
-        x: Math.min(x0, xb),
-        y: st.y0 + 5.5,
-        width: Math.max(1.5, Math.abs(xb - x0)),
-        height: 13,
-        fill: isBar ? "#004488" : (st.dz0_black >= 0 ? "#6a8fb3" : "#c7ccd2"),
-      }, svg);
-
-      // Image-mean diamond marker
-      const xm = xAt(st.dz0_mean);
-      el("path", {
-        d: `M${xm},${yMid - 4.8} L${xm + 4.8},${yMid} L${xm},${yMid + 4.8} L${xm - 4.8},${yMid} Z`,
-        fill: isBar ? "#DDAA33" : "#806000",
-        stroke: "white",
-        "stroke-width": 1.0,
-      }, svg);
-
-      // Place Strip 17 value label cleanly left-aligned inside navy bar, well clear of the right-end gold diamond!
-      if (isBar) {
-        const lbl = el("text", {
-          x: x0 + 5,
-          y: st.y0 + 15.8,
-          "text-anchor": "start",
-          "font-size": 11,
-          "font-weight": "700",
-          fill: "white",
-        }, svg);
-        lbl.textContent = fmtSigned(st.dz0_black, 1);
-      }
-
-      const hit = el("rect", {
-        x: 0, y: st.y0, width: W, height: 24,
-        fill: "transparent",
-        style: isBar ? "cursor:pointer;" : "cursor:default;",
-      }, svg);
-      hit.addEventListener("mouseenter", (ev) => {
-        state.hoverStrip = st.strip;
-        updateStripBand();
-        hit.setAttribute("fill", "rgba(0, 68, 136, 0.12)");
-        const extra = st.strip === 15
-          ? `<div class="tt-sep"></div><i>Note: Strip 15 sits 24 px above the white bar inside Layer 22's receptive field — mean fill tips the thin margin (${fmtSigned(st.dz0_mean)}), whereas black fill lowers empty (${fmtSigned(st.dz0_black)}).</i>`
-          : (isBar ? `<div class="tt-sep"></div><i>Click Strip 17 or "Cover bar" to toggle input bar occlusion.</i>` : "");
-        showTooltip(ev, `
-          <b>Strip ${st.strip}${isBar ? " (24 px white bar)" : ""}</b> · y = ${st.y0}–${st.y1} px<br>
-          Black fill: <b>Δz_empty = ${fmtSigned(st.dz0_black)}</b> (${fmtPct(st.empty_pct_black)} empty)<br>
-          Image-mean fill: <b>Δz_empty = ${fmtSigned(st.dz0_mean)}</b> (${fmtPct(st.empty_pct_mean)} empty)
-          ${extra}
-        `);
-      });
-      hit.addEventListener("mousemove", moveTooltip);
-      hit.addEventListener("mouseleave", () => {
-        state.hoverStrip = null;
-        updateStripBand();
-        hit.setAttribute("fill", "transparent");
-        hideTooltip();
-      });
-      if (isBar) {
-        hit.addEventListener("click", () => {
-          setMode(state.mode === "cover_bar" ? "baseline" : "cover_bar");
-        });
-      }
-    });
+    ctx.drawImage(off, 0, 0, ctx.canvas.width, ctx.canvas.height);
   }
 
   function renderCol2() {
-    const { data, mode, frameIdx } = state;
+    const { data, cohort, mode, frameIdx } = state;
     const frame = data.frames[frameIdx];
     const isCover = mode === "cover_bar";
 
-    $("coverBarBtn").setAttribute("aria-pressed", String(isCover));
+    const cover = $("coverBarBtn");
+    cover.setAttribute("aria-pressed", String(isCover));
+    cover.textContent = isCover ? "Show original" : "Cover footer";
 
     const imgUrl = `/images/${encodeURIComponent(frame.filename)}?mode=model${isCover ? "&mask_bar=1" : ""}`;
     const imgEl = $("mainPhoto");
@@ -602,7 +396,9 @@
     $("frameGtText").textContent = `Label: ${frame.gt_common}`;
     $("frameGtText").title = `Ground truth label: ${fmtSpeciesLabel(frame.gt_common, frame.gt_sci)}`;
 
-    renderStripChart();
+    const strips = data.strips[cohort];
+    const footer = strips.find((strip) => strip.is_bar);
+    $("coverResult").textContent = `Covering the footer raised the “empty” score by ${footer.dz0_black.toFixed(1)} on average, the largest rise across ${strips.length} equal strips.`;
   }
 
   // =========================================================================
@@ -630,14 +426,15 @@
 
     const svg = $("rowChart");
     svg.innerHTML = "";
-    const W = 390;
-    const H = 264;
+    const W = Math.max(150, svg.clientWidth);
+    const H = Math.max(100, svg.clientHeight);
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
 
     const m = { t: 16, r: 44, b: 22, l: 48 };
     const pw = W - m.l - m.r;
     const ph = H - m.t - m.b;
     const rowH = ph / 14;
+    const barH = Math.min(17, rowH * 0.64);
 
     const minV = -5.6;
     const maxV = 0.7;
@@ -645,7 +442,7 @@
     const x0 = xAt(0);
 
     const axHdr = el("text", { x: xAt(-2.8), y: 11, "text-anchor": "middle", "font-size": 10, fill: "#666" }, svg);
-    axHdr.textContent = "← suppresses empty (z₀ per row)";
+    axHdr.textContent = "← lowers the “empty” score";
 
     for (const tk of [-5, -4, -3, -2, -1, 0]) {
       const x = xAt(tk);
@@ -676,7 +473,7 @@
       }
 
       const rLbl = el("text", {
-        x: m.l - 6, y: y + rowH * 0.72, "text-anchor": "end",
+        x: m.l - 6, y: y + rowH / 2 + 4, "text-anchor": "end",
         "font-size": 10.5,
         "font-weight": (isHot || isZeroed) ? "700" : "400",
         fill: isZeroed ? (mode === "zero_r6_7" ? "#806000" : "#004488") : (isHot ? "#806000" : "#666"),
@@ -687,7 +484,7 @@
       const bx = Math.min(x0, xv);
       const bw = Math.max(1.5, Math.abs(xv - x0));
       el("rect", {
-        x: bx, y: y + 2.5, width: bw, height: Math.max(4, rowH - 5),
+        x: bx, y: y + (rowH - barH) / 2, width: bw, height: barH,
         fill: isZeroed ? "none" : (isHot ? "#DDAA33" : "#5c7fa6"),
         stroke: isZeroed ? (mode === "zero_r6_7" ? "#806000" : "#004488") : (isHot ? "#806000" : "none"),
         "stroke-width": isZeroed ? 1.3 : (isHot ? 0.8 : 0),
@@ -696,13 +493,13 @@
 
       if (isZeroed) {
         const zt = el("text", {
-          x: x0 + 6, y: y + rowH * 0.72, "font-size": 10, "font-weight": "700",
+          x: x0 + 6, y: y + rowH / 2 + 4, "font-size": 10, "font-weight": "700",
           fill: mode === "zero_r6_7" ? "#806000" : "#004488",
         }, svg);
         zt.textContent = "×0";
       } else if (isHot) {
         const vt = el("text", {
-          x: bx - 4, y: y + rowH * 0.72, "text-anchor": "end",
+          x: bx - 4, y: y + rowH / 2 + 4, "text-anchor": "end",
           "font-size": 10, "font-weight": "700", fill: "#806000",
         }, svg);
         vt.textContent = fmtSigned(r.z_empty, 1);
@@ -773,6 +570,7 @@
 
     const isRowAblation = mode === "zero_r13" || mode === "zero_r12_13" || mode === "zero_r6_7";
     bindTip("metricC156", () => {
+      const frozen = data.frozen_baseline.cohorts[cohort];
       const avgplNote = isRowAblation
         ? `<div class="tt-sep"></div>Exact avgpool parity: <b>${fmtPct(cohData.avgpl_empty_pct)}</b> empty (z_empty = ${fmtSigned(cohData.avgpl_z_empty)}) — identical argmax because max |fc bias| = ${meta.fc_bias_max_abs.toFixed(3)}.`
         : "";
@@ -781,6 +579,8 @@
         Empty: <b class="ink-train">${fmtPct(cohData.empty_pct)}</b> (baseline ${fmtPct(baseCoh.empty_pct)})<br>
         Brazilian rabbit: <b>${fmtPct(cohData.rabbit_pct)}</b> · Lowland paca: <b>${fmtPct(cohData.paca_pct)}</b><br>
         Mean logits: z_empty = <b>${fmtSigned(cohData.z_empty)}</b>, z_rabbit = ${fmtSigned(cohData.z_rabbit)}, z_paca = ${fmtSigned(cohData.z_paca)}
+        <div class="tt-sep"></div>
+        Frozen ImageNet control: <b>${fmtPct(frozen.empty_pct)}</b> empty · <b>${fmtPct(frozen.rabbit_pct + frozen.paca_pct, 0)}</b> rabbit/paca
         ${avgplNote}
       `;
     });
@@ -798,11 +598,10 @@
   // BOTTOM STRIP: FULL 129,809-TRAIN NEAREST NEIGHBORS (LIVE WITH COL 2 & 3!)
   // =========================================================================
   function renderBottomStrip() {
-    const { data, cohort, mode, knnBackbone, knnScope, frameIdx } = state;
+    const { data, mode, knnBackbone, knnScope, frameIdx } = state;
     const isFrozen = knnBackbone === "frozen";
     const isPredScope = knnScope === "pred";
     const frame = data.frames[frameIdx];
-    const meta = data.meta;
 
     $("knnBackboneSeg").querySelectorAll("button").forEach((b) => {
       b.setAttribute("aria-pressed", String(b.dataset.bb === knnBackbone));
@@ -811,79 +610,19 @@
       b.setAttribute("aria-pressed", String(b.dataset.scope === knnScope));
     });
 
-    const cohObj = isFrozen
-      ? data.frozen_baseline.cohorts[cohort]
-      : data.interventions[mode].cohorts[cohort];
-    const knn = isPredScope ? cohObj.knn_pred : cohObj.knn;
-    const knnAll = cohObj.knn;
+    const matchState = frame.states[isFrozen ? "frozen" : mode];
+    $("knnLabel").textContent = isPredScope ? matchState.pred_common : "All classes";
+    $("knnFilterHelp").textContent = isPredScope
+      ? "The model’s prediction for this photo sets the label filter."
+      : "Training photos with any dataset label can appear.";
+    $("knnQuery").textContent = `${frame.label} · Ranked by similarity in the last layer`;
 
-    const activeMeta = data.interventions_meta.find((m) => m.id === mode);
-    const modeLabel = isFrozen ? "Frozen ImageNet control (unmodified)" : activeMeta.label;
-    const scopeLabel = isPredScope ? "Predicted class (ExMatchina)" : "All classes (unfiltered)";
-    $("knnSubline").textContent = `${fmtInt(meta.n_train_embeddings)} train · ${isFrozen ? "ImageNet control" : activeMeta.label}`;
-
-    const cohTag = cohort === "all" ? `All ${cohObj.n}` : (cohort === "night" ? `Night ${cohObj.n}` : `Day ${cohObj.n}`);
-    $("knnVoteLabel").textContent = `${cohTag} · top-5 votes (${fmtInt(knn.n_votes)})`;
-    $("knnCosLabel").textContent = `cos ${knn.top1_cos.toFixed(3)}`;
-
-    // Stacked camera-group vote bar + dynamic legend covering EVERY visible segment!
-    const bar = $("knnStackedBar");
-    bar.innerHTML = "";
-    const parts = [
-      { pct: knn.sa_wb_pct, color: "#DDAA33", label: "White-bar S. America" },
-      { pct: knn.cam0_pct, color: "#eed99b", label: "Camera 0 (white bar)" },
-      { pct: knn.cam186_pct, color: "#8a99a8", label: "Camera 186" },
-      { pct: knn.normal_empty_pct, color: "#004488", label: "Normal empty" },
-      { pct: knn.other_nonempty_pct, color: "#cfd5dc", label: "Other" },
-    ];
-    parts.forEach((p) => {
-      if (p.pct < 0.05) return;
-      const sp = document.createElement("span");
-      sp.style.width = `${p.pct}%`;
-      sp.style.background = p.color;
-      bar.appendChild(sp);
-    });
-
-    // Always include White-bar S. America + Normal empty, plus every other segment >= 0.5%
-    const visibleLegend = parts.filter((p) =>
-      p.label === "White-bar S. America" || p.label === "Normal empty" || p.pct >= 0.5
-    );
-    $("knnLegend").innerHTML = visibleLegend
-      .map((it) => `<span class="leg-item"><span class="leg-swatch" style="background:${it.color}"></span>${it.label}: ${fmtPct(it.pct, 1)}</span>`)
-      .join("");
-
-    const fStateKey = isFrozen ? "frozen" : mode;
-    const activePred = frame.states[fStateKey].pred_common;
-    $("knnFootNote").textContent = isFrozen
-      ? "ImageNet control only (Col 2–3 edits apply to Fine-Tuned)"
-      : (isPredScope
-          ? `Tiles: nearest ${activePred} frames · click photo to zoom`
-          : `Tiles: ${frame.label} (all classes) · click to zoom`);
-
-    const vb = $("knnVoteBlock");
-    vb.onmouseenter = (ev) => {
-      const topRows = knn.top_cameras
-        .map((c) => `${c.camera_name}: <b>${fmtPct(c.share_pct, 1)}</b> (${fmtPct(c.empty_pct, 0)} empty${c.has_white_bar ? ", white bar" : ""})`)
-        .join("<br>");
-      const unfilteredNote = isPredScope
-        ? `<br>Unfiltered all-class White-bar S. America: <b>${fmtPct(knnAll.sa_wb_pct, 1)}</b> (normal empty: <b>${fmtPct(knnAll.normal_empty_pct, 1)}</b>)`
-        : "";
-      showTooltip(ev, `
-        <b>${fmtInt(meta.n_train_embeddings)}-train cosine kNN · ${modeLabel}</b><br>
-        Filter: <b>${scopeLabel}</b> (${cohTag}, ${fmtInt(knn.n_votes)} top-5 votes)<br>
-        Total empty votes: <b>${fmtPct(knn.total_empty_pct, 1)}</b> (normal non-bar: <b>${fmtPct(knn.normal_empty_pct, 1)}</b>)${unfilteredNote}
-        <div class="tt-sep"></div>
-        <b>Top neighbor cameras:</b><br>${topRows}
-      `);
-    };
-    vb.onmousemove = moveTooltip;
-    vb.onmouseleave = hideTooltip;
 
     // 5 Neighbor Photo Tiles for selected Camera 156 frame
     // Use native 4:3 URL (cached 1 hr by server) -> minimal pillarboxing & full bottom white bar visible!
     const neighbors = isPredScope
-      ? frame.states[fStateKey].neighbors_pred
-      : frame.states[fStateKey].neighbors;
+      ? matchState.neighbors_pred
+      : matchState.neighbors;
     const container = $("neighborTiles");
     container.innerHTML = "";
 
@@ -1064,7 +803,7 @@
       }
     });
 
-    // Keep photo exact 1:1 square, strip chart 0px-aligned, and animal bboxes locked on resize
+    // Keep the photo square and animal boxes aligned when the layout changes
     const syncAllBboxes = () => {
       document.querySelectorAll("#neighborTiles .animal-bbox").forEach((b) => {
         if (b._bbox && b._img) placeBbox(b, b._img, b._bbox);
@@ -1079,6 +818,16 @@
     });
     ro.observe($("spatialPair"));
     ro.observe($("neighborTiles"));
+    ro.observe($("dialogImgWrap"));
+    ro.observe($("dialogImg"));
+    const chartObserver = new ResizeObserver((entries) => {
+      for (const { target } of entries) {
+        if (target.id === "layerChart") renderCol1();
+        else renderCol3();
+      }
+    });
+    chartObserver.observe($("layerChart"));
+    chartObserver.observe($("rowChart"));
     window.addEventListener("resize", syncAllBboxes);
     syncSpatialSquare();
   }

@@ -15,6 +15,8 @@
         --tint: #f7f7f7;
         --model: #806000;
         --model-fill: #DDAA33;
+        --frozen-line: #16679b;
+        --other-line: #86507b;
         --model-soft: #fbf3db;
         --model-active: #f4df9e;
         --model-dark: #9c6a00;
@@ -235,18 +237,9 @@
       }
 
       .leg-line {
-        width: 16px;
-        height: 0;
-        border-top: 2px solid var(--model);
-        display: inline-block;
-      }
-
-      .leg-line.dashed {
-        border-top: 1.8px dashed #7a8694;
-      }
-
-      .leg-line.dotted {
-        border-top: 1.5px dotted #aaa;
+        width: 26px;
+        height: 12px;
+        flex-shrink: 0;
       }
 
       .leg-swatch {
@@ -256,7 +249,7 @@
         flex-shrink: 0;
       }
 
-      /* Column 1: Layer chart + cohort bar */
+      /* Layer and row charts */
       .chart-wrap {
         flex: 1 1 auto;
         min-height: 0;
@@ -269,79 +262,54 @@
         height: 100%;
       }
 
-      .col1-foot {
-        border-top: 1px solid var(--rule);
-        padding-top: 7px;
-        margin-top: 4px;
+      .layer-measure {
+        color: #374151;
+        font-size: 11.5px;
+        font-weight: 700;
+        margin-top: 7px;
+      }
+
+      .layer-key {
+        display: flex;
+        align-items: center;
+        gap: 10px;
         flex-shrink: 0;
+        padding: 6px 8px;
+        margin: 2px 0 8px;
+        background: #fcf6e9;
+        font-size: 11.5px;
       }
 
-      .cohort-bar-label {
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-        gap: 6px;
-        font-size: 11px;
-        margin-bottom: 4px;
+      .layer-key p {
         color: var(--muted);
       }
 
-      .cohort-bar-label strong {
-        color: var(--ink);
-        white-space: nowrap;
+      .layer-key-map {
+        position: relative;
+        flex: 0 0 46px;
+        height: 46px;
+        border: 1px solid #b6ac90;
+        background: white;
       }
 
-      .cohort-bar-label span {
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-
-      .stacked-bar {
-        display: flex;
-        height: 11px;
-        width: 100%;
-        background: #eee;
-        overflow: hidden;
-      }
-
-      .stacked-bar > span {
+      .layer-key-map canvas {
         display: block;
+        width: 100%;
         height: 100%;
-        transition: width 160ms ease;
+        image-rendering: pixelated;
       }
 
-      .cohort-breakdown {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 4px;
-        font-size: 11px;
-        margin-top: 5px;
-        color: var(--muted);
-      }
-
-      .cohort-breakdown .cb-item {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        white-space: nowrap;
-      }
-
-      .cohort-breakdown .leg-swatch {
-        width: 8px;
-        height: 8px;
-      }
-
-      .cohort-breakdown b {
-        font-weight: 600;
-        color: var(--ink);
+      .layer-key-map span {
+        position: absolute;
+        inset: auto 0 0;
+        height: 14.2857%;
+        border: 1px solid #806000;
       }
 
       .ink-model { color: var(--model); }
       .ink-train { color: var(--train); }
 
-      /* Column 2: Spatial map + exact pixel-aligned 18-strip occlusion */
+      /* Column 2: Heatmap and footer cover */
       .col2-controls {
         display: flex;
         align-items: center;
@@ -401,38 +369,17 @@
         max-width: 175px;
       }
 
-      .spatial-body {
-        flex: 1 1 auto;
-        min-height: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 3px;
-        overflow: hidden;
-      }
-
-      .spatial-subhead {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 8px;
-        font-size: 10.5px;
-        color: var(--muted);
-        flex-shrink: 0;
-        padding: 0 2px;
-      }
-
       .spatial-pair {
         flex: 1 1 auto;
         min-height: 0;
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 10px;
         width: 100%;
         overflow: hidden;
       }
 
-      /* Exact 1:1 square sized by JS ResizeObserver to guarantee 0% distortion & 0px strip alignment */
+      /* Keep the model input and its heatmap square. */
       .photo-box {
         position: relative;
         width: 320px;
@@ -459,18 +406,6 @@
 
       .photo-box canvas {
         pointer-events: none;
-      }
-
-      .strip-band {
-        position: absolute;
-        left: 0;
-        right: 0;
-        pointer-events: none;
-        display: none;
-        border-top: 1.5px solid #fff;
-        border-bottom: 1.5px solid #fff;
-        background: rgba(0, 68, 136, 0.24);
-        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45);
       }
 
       .photo-caption-badge {
@@ -503,37 +438,6 @@
         font-size: 9.5px;
         font-weight: 700;
         padding: 1px 5px;
-      }
-
-      .blank-overlay-note {
-        position: absolute;
-        left: 50%;
-        top: 44%;
-        transform: translate(-50%, -50%);
-        background: rgba(255, 255, 255, 0.94);
-        color: var(--ink);
-        border: 1px solid var(--ink);
-        font-size: 11px;
-        padding: 4px 8px;
-        pointer-events: none;
-        display: none;
-        text-align: center;
-        white-space: nowrap;
-      }
-
-      .strip-col {
-        flex: 1 1 172px;
-        min-width: 162px;
-        max-width: 224px;
-        height: 320px;
-        display: block;
-        flex-shrink: 0;
-      }
-
-      .strip-col svg {
-        width: 100%;
-        height: 100%;
-        display: block;
       }
 
       .col2-foot {
@@ -601,6 +505,13 @@
         white-space: nowrap;
         flex-shrink: 0;
         text-align: right;
+      }
+
+      .cover-result {
+        padding-top: 4px;
+        color: var(--muted);
+        font-size: 11px;
+        flex-shrink: 0;
       }
 
       /* Column 3: Layer 49 row profile & local intervention */
@@ -721,32 +632,11 @@
       .knn-summary {
         display: flex;
         flex-direction: column;
-        justify-content: space-between;
+        justify-content: flex-start;
+        gap: 6px;
         min-height: 0;
         padding-right: 12px;
         border-right: 1px solid var(--rule);
-      }
-
-      .knn-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 6px;
-      }
-
-      .knn-head h2 {
-        font-size: 13.5px;
-        font-weight: 700;
-        white-space: nowrap;
-      }
-
-      .knn-sub {
-        font-size: 10.5px;
-        color: var(--muted);
-        margin-top: 2px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
       }
 
       .backbone-toggle {
@@ -776,8 +666,8 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 6px;
-        margin-top: 4px;
+        flex-wrap: wrap;
+        gap: 4px 6px;
       }
 
       .scope-toggle {
@@ -804,30 +694,42 @@
         border-color: var(--ink);
       }
 
-      .knn-vote-block {
-        cursor: help;
+      .knn-label {
+        padding-top: 6px;
+        font-size: 11.5px;
+        color: var(--muted);
       }
 
-      .knn-vote-title {
+      .knn-label strong {
+        display: block;
+        margin: 2px 0 3px;
+        color: var(--ink);
+        font-size: 16px;
+      }
+
+      .knn-gallery {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        gap: 5px;
+        min-width: 0;
+        min-height: 0;
+      }
+
+      .knn-gallery-head {
         display: flex;
-        justify-content: space-between;
+        align-items: baseline;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .knn-gallery-head h2 {
+        font-size: 13.5px;
+        white-space: nowrap;
+      }
+
+      .knn-gallery-head p {
+        color: var(--muted);
         font-size: 11px;
-        color: var(--muted);
-        margin-bottom: 4px;
-      }
-
-      .knn-legend {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 3px 10px;
-        font-size: 10.5px;
-        color: var(--muted);
-        margin-top: 5px;
-      }
-
-      .knn-note {
-        font-size: 10.5px;
-        color: var(--subtle);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -999,8 +901,8 @@
       }
 
       .dialog-img-wrap img {
-        max-width: 100%;
-        max-height: 100%;
+        width: 100%;
+        height: 100%;
         object-fit: contain;
         display: block;
       }
@@ -1025,7 +927,6 @@
         .col-3 { padding-left: 10px; }
         .int-pills button { font-size: 10.5px; }
         .col2-foot { font-size: 10.5px; gap: 6px; }
-        .cohort-breakdown { font-size: 10.5px; }
       }
     </style>
   </head>
@@ -1042,13 +943,22 @@
       </header>
 
       <main class="stage">
-        <!-- COLUMN 1: WHERE THE SHORTCUT FORMS -->
-        <section class="col col-1" aria-label="Where the shortcut forms across ResNet-50 depth">
+        <!-- COLUMN 1: FOOTER ATTRIBUTION BY LAYER -->
+        <section class="col col-1" aria-label="Footer attribution across ResNet-50 layers">
           <div class="col-head">
-            <h2>1. Where the shortcut forms</h2>
-            <span id="col1ObjTag" style="font-size:10.5px;color:var(--muted);"></span>
+            <h2>1. Where the heatmap concentrates</h2>
           </div>
-          <p class="col-sub">Contrastive Grad-CAM share on bottom bar (Layer 49: rows 12–13)</p>
+          <p class="col-sub" id="layerObjective"></p>
+          <div class="layer-key" id="layerRegionNote">
+            <div class="layer-key-map" aria-hidden="true">
+              <canvas id="layerExample" width="14" height="14"></canvas>
+              <span></span>
+            </div>
+            <div>
+              <strong>Sum of amber heat in the band ÷ total amber heat</strong>
+              <p>Layer 49 example. The band spans 2 of 14 rows.</p>
+            </div>
+          </div>
           <div class="col1-controls">
             <div class="cohort-seg" id="cohortSeg" role="group" aria-label="Camera 156 lighting split">
               <button type="button" data-cohort="all" id="btnCohAll" aria-pressed="true">All</button>
@@ -1057,53 +967,54 @@
             </div>
           </div>
           <div class="inline-legend">
-            <span class="leg-item"><span class="leg-line"></span>Fine-Tuned</span>
-            <span class="leg-item"><span class="leg-line dashed"></span>Frozen ImageNet control</span>
-            <span class="leg-item"><span class="leg-line dotted"></span>Normal empty (12 cams)</span>
+            <span class="leg-item">
+              <svg class="leg-line" viewBox="0 0 26 12" aria-hidden="true">
+                <path d="M1 6h24" stroke="var(--model)" stroke-width="2.6"></path>
+                <circle cx="13" cy="6" r="3.1" fill="var(--model-fill)" stroke="var(--model)"></circle>
+              </svg>
+              C156 fine-tuned
+            </span>
+            <span class="leg-item" title="Same Camera 156 frames, frozen ImageNet backbone">
+              <svg class="leg-line" viewBox="0 0 26 12" aria-hidden="true">
+                <path d="M1 6h24" stroke="var(--frozen-line)" stroke-width="2.2" stroke-dasharray="8 4" stroke-linecap="round"></path>
+                <rect x="10" y="3" width="6" height="6" fill="white" stroke="var(--frozen-line)" stroke-width="1.4"></rect>
+              </svg>
+              C156 frozen ImageNet
+            </span>
+            <span class="leg-item" title="Fine-tuned model on empty photos from 12 other cameras">
+              <svg class="leg-line" viewBox="0 0 26 12" aria-hidden="true">
+                <path d="M1 6h24" stroke="var(--other-line)" stroke-width="2" stroke-dasharray="1 5" stroke-linecap="round"></path>
+                <path d="M13 2 17 6 13 10 9 6Z" fill="var(--other-line)"></path>
+              </svg>
+              Other empty cameras
+            </span>
           </div>
+          <p class="layer-measure" id="layerMeasure">Footer heat share (%)</p>
           <div class="chart-wrap">
-            <svg id="layerChart" role="img" aria-label="Layerwise contrastive Grad-CAM bar share from Layer 1 to Layer 49"></svg>
-          </div>
-          <div class="col1-foot">
-            <div class="cohort-bar-label">
-              <strong id="cohortBarTitle">Camera 156 empty baseline</strong>
-              <span id="cohortBarMeta"></span>
-            </div>
-            <div class="stacked-bar" id="cohortStackedBar"></div>
-            <div class="cohort-breakdown" id="cohortBreakdown"></div>
+            <svg id="layerChart" role="img" aria-label="Footer attribution by layer" aria-describedby="layerObjective layerMeasure layerRegionNote"></svg>
           </div>
         </section>
 
-        <!-- COLUMN 2: SPATIAL DIAGNOSIS & 24 PX STRIP OCCLUSION -->
-        <section class="col col-2" aria-label="Spatial attribution and 24 px strip occlusion on Camera 156">
+        <!-- COLUMN 2: HEATMAP AND FOOTER COVER -->
+        <section class="col col-2" aria-label="Grad-CAM heatmap and footer covering test on Camera 156">
           <div class="col-head">
-            <h2>2. Spatial check: Grad-CAM vs. 24 px strips</h2>
-            <button type="button" class="cover-btn" id="coverBarBtn" aria-pressed="false" title="Black out bottom 24 px (rows 424–448) on the input photo and update predictions &amp; neighbors">Cover bar (24 px)</button>
+            <h2>2. Cover the camera footer</h2>
+            <button type="button" class="cover-btn" id="coverBarBtn" aria-pressed="false" title="Cover the bottom 24 pixels and update the predictions and training matches">Cover footer</button>
           </div>
           <div class="col2-controls">
-            <div class="inline-legend" id="ctrLegend" style="margin-bottom:0;gap:4px 9px;" title="Layer 49 Contrastive Grad-CAM (hallucinated animal logit minus empty logit)">
-              <strong style="color:var(--ink);font-size:11px;white-space:nowrap;">Layer 49 Contrastive:</strong>
-              <span class="leg-item"><span class="leg-swatch" style="background:#e09e1d;border:1px solid #96680a;"></span><span id="ctrPosLbl">pushes rabbit</span></span>
-              <span class="leg-item"><span class="leg-swatch" style="background:#004a98;"></span><span>pushes empty</span></span>
+            <div class="inline-legend" id="ctrLegend" style="margin-bottom:0;gap:4px 9px;" title="Layer 49 contrastive Grad-CAM">
+              <strong style="color:var(--ink);font-size:11px;white-space:nowrap;">Layer 49 heatmap</strong>
+              <span class="leg-item"><span class="leg-swatch" style="background:#e09e1d;border:1px solid #96680a;"></span><span id="ctrPosLbl">favors rabbit</span></span>
+              <span class="leg-item"><span class="leg-swatch" style="background:#004a98;"></span><span>favors empty</span></span>
             </div>
             <select class="frame-select" id="frameSelect" aria-label="Select Camera 156 frame"></select>
           </div>
-          <div class="spatial-body">
-            <div class="spatial-subhead">
-              <span>Model input (448×448) · click to zoom</span>
-              <span>24 px strip occlusion Δz₀ (■ black · ◆ mean)</span>
-            </div>
-            <div class="spatial-pair" id="spatialPair">
-              <div class="photo-box" id="photoBox" tabindex="0" role="button" aria-label="Inspect Camera 156 frame at full size">
-                <img id="mainPhoto" alt="Camera 156 frame in 448x448 model space">
-                <canvas id="heatCanvas" width="448" height="448"></canvas>
-                <div class="r12-guide" id="r12Guide"><span>rows 12–13</span></div>
-                <div class="strip-band" id="stripBand"></div>
-                <div class="photo-caption-badge" id="photoBadge">Camera 156</div>
-              </div>
-              <div class="strip-col" id="stripCol">
-                <svg id="stripChart" role="img" aria-label="Equal-height 24 px horizontal strip occlusion sweep"></svg>
-              </div>
+          <div class="spatial-pair" id="spatialPair">
+            <div class="photo-box" id="photoBox" tabindex="0" role="button" aria-label="Inspect Camera 156 frame at full size">
+              <img id="mainPhoto" alt="Selected Camera 156 frame">
+              <canvas id="heatCanvas" width="448" height="448" aria-hidden="true"></canvas>
+              <div class="r12-guide" id="r12Guide"><span>Footer band · rows 12–13</span></div>
+              <div class="photo-caption-badge" id="photoBadge">Camera 156</div>
             </div>
           </div>
           <div class="col2-foot">
@@ -1113,15 +1024,16 @@
             </div>
             <span class="col2-foot-right" id="mapNote"></span>
           </div>
+          <p class="cover-result" id="coverResult"></p>
         </section>
 
         <!-- COLUMN 3: SPATIALLY LOCAL LAYER 49 INTERVENTION -->
         <section class="col col-3" aria-label="Spatially local Layer 49 row ablation">
           <div class="col-head">
-            <h2>3. Spatially local Layer 49 fix</h2>
+            <h2>3. Test the final feature map</h2>
             <span id="col3ModeTag" style="font-size:11px;color:var(--muted);"></span>
           </div>
-          <p class="col-sub">Exact additive empty logit per row (14×14) · zero rows with renorm mean</p>
+          <p class="col-sub">How each row contributes to the “empty” score</p>
           <div class="int-pills" id="intPills" role="group" aria-label="Layer 49 row ablation mode">
             <button type="button" data-mode="baseline" aria-pressed="true">Baseline</button>
             <button type="button" data-mode="zero_r13" aria-pressed="false">Zero row 13</button>
@@ -1150,39 +1062,33 @@
         </section>
       </main>
 
-      <!-- BOTTOM FULL-WIDTH STRIP: 129,809-TRAIN NEAREST NEIGHBORS -->
-      <section class="bottom-strip" aria-label="Nearest training neighbors across all 129,809 training embeddings">
+      <!-- TRAINING MATCHES FOR THE SELECTED PHOTO -->
+      <section class="bottom-strip" aria-label="Closest training photos for the selected frame">
         <div class="knn-summary">
-          <div>
-            <div class="knn-head">
-              <h2>Nearest train frames</h2>
-              <div class="backbone-toggle" id="knnBackboneSeg" role="group" aria-label="Neighbor embedding space">
-                <button type="button" data-bb="ft" aria-pressed="true">Fine-Tuned</button>
-                <button type="button" data-bb="frozen" aria-pressed="false">ImageNet control</button>
-              </div>
+          <div class="knn-controls">
+            <div class="scope-toggle" id="knnScopeSeg" role="group" aria-label="Training photo class filter">
+              <button type="button" data-scope="pred" aria-pressed="true" title="Search training photos with the same dataset label as the model's prediction">Predicted class</button>
+              <button type="button" data-scope="all" aria-pressed="false" title="Search training photos across all 182 classes">All classes</button>
             </div>
-            <div class="knn-controls">
-              <div class="scope-toggle" id="knnScopeSeg" role="group" aria-label="Neighbor class filter">
-                <button type="button" data-scope="pred" aria-pressed="true" title="ExMatchina: nearest training frames matching each frame's predicted class">Predicted class</button>
-                <button type="button" data-scope="all" aria-pressed="false" title="Unfiltered nearest training frames across all 182 classes">All classes</button>
-              </div>
-              <span class="knn-sub" id="knnSubline" style="margin-top:0;">129,809 train frames</span>
+            <div class="backbone-toggle" id="knnBackboneSeg" role="group" aria-label="Model used to rank training photos">
+              <button type="button" data-bb="ft" aria-pressed="true">Fine-tuned</button>
+              <button type="button" data-bb="frozen" aria-pressed="false" title="Reference matches using a frozen ImageNet backbone">ImageNet control</button>
             </div>
           </div>
-
-          <div class="knn-vote-block" id="knnVoteBlock">
-            <div class="knn-vote-title">
-              <span id="knnVoteLabel">Cohort top-5 votes</span>
-              <strong id="knnCosLabel"></strong>
-            </div>
-            <div class="stacked-bar" id="knnStackedBar"></div>
-            <div class="knn-legend" id="knnLegend"></div>
+          <div class="knn-label" aria-live="polite">
+            <p>Training label filter</p>
+            <strong id="knnLabel"></strong>
+            <p id="knnFilterHelp"></p>
           </div>
-
-          <div class="knn-note" id="knnFootNote">Tiles = selected frame · click photo to zoom</div>
         </div>
 
-        <div class="neighbor-tiles" id="neighborTiles" aria-label="Top 5 nearest training images for selected Camera 156 frame"></div>
+        <div class="knn-gallery">
+          <div class="knn-gallery-head">
+            <h2>4. Training matches for the selected photo</h2>
+            <p id="knnQuery">Ranked by similarity in the final layer</p>
+          </div>
+          <div class="neighbor-tiles" id="neighborTiles" aria-label="Five training photos with final-layer features most similar to the selected frame"></div>
+        </div>
       </section>
     </div>
 
@@ -1200,6 +1106,6 @@
       <p class="dialog-caption" id="dialogCaption"></p>
     </dialog>
 
-    <script src="app.js?v=7"></script>
+    <script src="app.js?v=11"></script>
   </body>
 </html>
