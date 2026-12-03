@@ -54,13 +54,15 @@ An undirected similarity matrix would hide this directionality. The directed net
 
 Scrolling down to the camera-level mistake gallery for **L'Hoest's monkey** and stepping backwards through consecutive misclassified shots reveals another notable failure mode.
 
-![Figure 4: Consecutive misclassified camera-trap images of L'Hoest's monkey showing rapidly changing predictions](docs/supplement/lisa-monkey-burst.jpg)
+![Figure 4: First misclassified camera-trap image of L'Hoest's monkey](docs/supplement/lisa-monkey-misclassification1.png)
+![Figure 5: Second misclassified camera-trap image of L'Hoest's monkey](docs/supplement/lisa-monkey-misclassification2.png)
 
-**Observations:**
+
+**Observation:**
 - Even across images taken **immediately after one another** at the same camera, where the same L'Hoest's monkey is moving through an almost identical scene, the model's predicted class changes repeatedly from frame to frame.
 
 **Interpretation:**
-Because the ResNet-50 classifies each image independently without temporal context, minor changes in animal pose, partial occlusion by foliage, or motion blur are enough to push the classifier across decision boundaries between co-occurring forest species. Notably, this contrasts sharply with what we observed in the **Hallucination Gallery** for empty frames: on empty frames with strong static shortcuts (such as Camera `282`), predictions remain rigidly *locked* onto the same phantom species across entire 10-frame bursts, whereas on real animals moving through cluttered forest scenes, predictions can jitter erratically between neighboring species within seconds.
+Because the ResNet-50 classifies each image independently without temporal context, minor changes in animal pose, partial occlusion, or motion blur are enough to push the classifier across decision boundaries between co-occurring forest species.
 
 ---
 
@@ -68,14 +70,14 @@ Because the ResNet-50 classifies each image independently without temporal conte
 
 Finally, resetting focus and switching the dashboard to the **Training Set** exposes errors that stem from the dataset's single-label annotation scheme rather than pure model failure.
 
-![Figure 5: Training set inspection for Plains zebra showing giraffe in foreground and zebra in background](docs/supplement/lisa-zebra-giraffe.jpg)
+![Figure 6: Training set inspection for Plains zebra showing giraffe in foreground and zebra in background](docs/supplement/lisa-zebra-giraffe.png)
 
 **Observations:**
 - Selecting **Plains zebra** (`Equus quagga`) on the Training Set and inspecting its misclassified frames shows images where a **giraffe** dominates the foreground while **zebras** appear only in the background.
-- The model predicts **giraffe**, which is visually accurate for the primary subject of the image, yet the prediction is counted as an error because the ground-truth label is **plains zebra**.
+- The model predicts **giraffe**, which is visually accurate for the primary subject of the image, yet the prediction is counted as an error because the ground-truth label is **zebra**.
 
 **Interpretation:**
-Although the fine-tuned ResNet-50 achieves high accuracy on `train`, inspecting the remaining training "errors" is highly informative: iWildCam assigns only a **single species label** per image/sequence, even in open savanna habitats where multiple species frequently share the frame. As a result, some apparent errors (even inside the training split) reflect genuine multi-species label ambiguity rather than model confusion. This aligns with our separate findings on noisy sequence-level `empty` labels and underscores why visual inspection of raw images alongside aggregate metrics is essential before attributing every error to the model.
+Although the fine-tuned ResNet-50 achieves high accuracy on `train`, inspecting the remaining training "errors" is highly informative: iWildCam assigns only a **single species label** per image/sequence, even in open savanna habitats where multiple species frequently share the frame. As a result, some apparent errors (even inside the training split) reflect genuine multi-species label ambiguity rather than model confusion.
 
 ---
 
