@@ -1,8 +1,10 @@
 # Phase I Midpoint Reflection: Our Experience with GenAI
 
-**Pair A:**
+**AI-aided pair in Phase I — Pair A:**
 - **Lisa Krimbacher** — Student ID: `k12209298`
 - **Lara Pötzl** — Student ID: `k12216038`
+
+*(Non-AI pair in Phase I / AI-aided pair in Phase II — Pair B: **Martin Dallinger** `k12205889`, **Tobias Nolz** `k12311040`.)*
 
 ----
 Important prompts are documented in [`ai-interactions/ai_log_pair_a.md`](ai-interactions/ai_log_pair_a.md).

@@ -1,6 +1,6 @@
 # AI Interaction Log - Phase 1 (Pair A)
 
-This log tracks our AI interactions and reflections during Phase 1 (Error Analysis). It documents:
+This log tracks our AI interactions and reflections during Phase 1 (Error Analysis) for Group *Lost in Latent Space*, **Pair A (AI-aided in Phase I)**: **Lisa Krimbacher** (`k12209298`) and **Lara Pötzl** (`k12216038`). *(In Phase II, Pair B — Martin Dallinger `k12205889` and Tobias Nolz `k12311040` — was the AI-aided pair; see [`ai_log_pair_b.md`](ai_log_pair_b.md).)* It documents:
 - The important prompts we used
 - How AI suggestions influenced our decisions
 - Which suggestions were accepted, adjusted, or rejected, and why

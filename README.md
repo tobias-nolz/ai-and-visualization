@@ -37,12 +37,12 @@ Model checkpoints: https://worksheets.codalab.org/worksheets/0x52cea64d1d3f4fa89
 
 Group: Lost in latent space
 
-| Pair | Member |
-|------|--------|
-| A    | Lara   |
-| A    | Lisa   |
-| B    | Martin |
-| B    | Tobias |
+| Pair | Member | Student ID | AI-aided in |
+|------|--------|------------|-------------|
+| A    | Lara Pötzl | `k12216038` | Phase I |
+| A    | Lisa Krimbacher | `k12209298` | Phase I |
+| B    | Martin Dallinger | `k12205889` | Phase II |
+| B    | Tobias Nolz | `k12311040` | Phase II |
 
 ## Folder map
 
@@ -61,8 +61,9 @@ notebooks/
   00_quickstart.ipynb     shared demo: data, models and outputs (start here; no analysis; outputs committed)
 phase1/, phase2/
   pair_a/, pair_b/        notebooks/, src/, figures/
-  comparison.md           Pair A vs. Pair B
 ai-interactions/          AI logs of the AI-aided pair: ai_log_pair_a.md (Phase 1), ai_log_pair_b.md (Phase 2)
+ai_reflection_midpoint.md Phase I reflection on working with GenAI
+suppl.md                  additional visualizations and findings omitted from the live presentation
 data/, checkpoints/, outputs/   gitignored, created by the scripts
 ```
 
