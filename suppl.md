@@ -160,3 +160,44 @@ The vote chart in the talk averages over all wrong answers. Filtered by the winn
 The average hides which scenery drives which answer. The forest bird leans on the trees, and "empty" partly on the camera's timestamp strip. Martin found the same kind of printed strip behind the phantom rabbits at Camera 156 (section 3), so both halves of Pair B found the model using the camera's overlay as evidence.
 
 [Open the story page](phase2/pair_b/README.md#confusions-why-does-the-background-win)
+
+
+
+--- 
+## 5. Phase I, Part A (Hallucination Gallery)
+ 
+In Phase I, the second research question was: **Where are animals confused with empty and is there a systematic pattern behind?**
+Therefore, we investigated where and why the model predicts wildlife on `empty` frames. 
+The first visualization from [hallucination gallery](phase1/pair_a/src/hallucinations.py) were already explained in the presentation. However, we encountered more intersting findings: 
+
+## 5.1 rapid photo bursts 
+### 5.1.1 visualization 
+We view multi-frame burst events, with 3 to 10 consecutive shots, to see whether hallucinations occur as brief glitches or as persistent failures. \
+It shows, that only 20.9% are one-shot glitches. Whereas, nearly 60% are locked, meaning the model repeats the false animal prediction on every single frame of the burst. 
+
+On the visualization you can hover over the heatmap to see the individual image detection in the sequence. If you click on one row, the entire burst will be opened below the heatmap, so that the images can be looked at. 
+
+Furthermore, you can filter if you want to see one-shot bursts, minor glitches or full sequence hallucinations. 
+
+![](docs/supplement/lara-sequence.png)
+
+### 5.1.2 key takeaways
+Hallucinations are persistent, not random glitches: Nearly 60% of multi-frame bursts stay locked onto the same false species across all frames, while only 20.9% are one-shot miss classifications.
+
+---
+
+## 5.2 the interactive photo gallery
+### 5.2.1 visualization
+Below the other visualizations, the gallery displays all hallucinated images. \
+This is an interactive board, where filters for predicted species, visual background, camera location and minimum confidence, plis sorting can be adjusted. Furthermore, we provide color-coded image frames, according to the predicted species and camera. 
+
+![](docs/supplement/lara-hallucination_gallery.png)
+
+Each image card provides the predicted animal, the models predictioon confidence, the visual background and the camera. 
+
+When clicking on one image card, the image will be amplified, below it the top 5 model class probability distribution sorted by the highest confidence is shown. 
+
+![](docs/supplement/lara-topPredictions.png)
+
+### 5.2.2 key takeaways
+Misplaced certainty for the top predictions. When inspecting the Top 5 probability distribution, we see that the model frequently assigns very high confidence across animal classes without considering empty at all.
