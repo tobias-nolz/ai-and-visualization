@@ -118,3 +118,45 @@ We followed the rabbit errors to Camera 156 and tested whether a white strip pri
 The footer was a learned shortcut at Camera 156. It shaped both the model's predictions and which training photos it considered similar. The results on animal-labeled photos show the limits of judging the row removal on empty photos alone.
 
 [Run the C156 explorer](phase2/pair_b/README.md#hallucinations-inside-camera-156-phantom-rabbits)
+
+---
+
+## 4. Phase II, Pair B (Why the background wins)
+
+In the talk, the background outvotes the pasted animal in wrong composites, roughly in proportion to its area. Here we test that claim in two more ways. Composites are out of distribution: even on its own camera, a pasted cut-out is right only 63% of the time. Real photos show the same split. On 370 real forest photos the model gets wrong, trees cover 61% of the frame and carry 3.9 of the 4.7-logit lead.
+
+### 4.1 Switching off the tree units
+
+We set the 256 units that lean most toward trees and plants to zero and classify all 64,800 forest composites again. The classifier is linear in these features, so this is exact. The bars show the model's answers. The random rows switch off the same number of random units (mean of 50 draws), once uniformly and once matched on mean activation. The bottom rows show accuracy on the real test photos.
+
+![Forest composites with the 256 tree-leaning units switched off, random controls, where the former "empty" answers go, and real test accuracy](docs/supplement/tobias-switch-off-forest.png)
+
+**Observations**
+
+- "Empty" answers fall from 47% to 23%. With 256 random units off they stay at 50% (44% when matched on activation), so the drop comes from the tree units themselves.
+- Half of the 30,169 former "empty" answers stay "empty". Of those that now name an animal, 73% name the wrong one, mostly from another group.
+- Accuracy on the real test photos drops from 70.2% to 69.3%, and on forest cameras from 77.0% to 74.7%.
+
+**Interpretation**
+
+Switching the tree units off changes the answers, so they do help hide the pasted animal. Activations alone could not show this. Without them, though, the model still cannot name the animal, because the animal's own evidence is too weak to win. Large switch-offs are not neutral either: with 512 random units off, "empty" rises to 62.5%.
+
+### 4.2 Who votes, per winning answer
+
+The vote chart in the talk averages over all wrong answers. Filtered by the winning class, the same chart shows where scenery votes above its area. We show the forest panel; mixed frames show the same pattern, and open frames have too few great argus answers.
+
+<p>
+  <img src="docs/supplement/tobias-votes-great-argus.png" width="49%" alt="Forest composites the model calls great argus: vote share against area share per concept">
+  <img src="docs/supplement/tobias-votes-empty.png" width="49%" alt="Forest composites the model calls empty: vote share against area share per concept">
+</p>
+
+**Observations**
+
+- In the 2,613 forest composites the model calls great argus, trees cover 67% of the frame but give 84% of the lead. The animal votes against the great argus (−9%).
+- In the 30,168 forest composites the model calls "empty", the timestamp strips at the top and bottom cover 8% of the frame but give 23% of the lead. Ground also votes above its area (15% of the frame, 25% of the lead).
+
+**Interpretation**
+
+The average hides which scenery drives which answer. The forest bird leans on the trees, and "empty" partly on the camera's timestamp strip. Martin found the same kind of printed strip behind the phantom rabbits at Camera 156 (section 3), so both halves of Pair B found the model using the camera's overlay as evidence.
+
+[Open the story page](phase2/pair_b/README.md#confusions-why-does-the-background-win)
