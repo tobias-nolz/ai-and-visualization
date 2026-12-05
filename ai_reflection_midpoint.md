@@ -113,3 +113,11 @@ For false alarms, Pair A wanted to see whether mistakes lasted through a burst. 
 Pair B saw false alarms across a wide range of camera settings, with no clear environmental pattern in the views we tried. The pair drew on its ML experience and asked whether the training labels might play a role. Most of the work went into building a viewer and reviewing frames by hand. Seeing animals leave while their labels stayed made us look at how often the labeled animal was missing in the first and last frames across cameras. In 2,513 reviewed sequence-species pairs, we flagged 9.2% of first frames and 25.3% of last frames. The gap is a strong indication that labels often stayed after the animal left in the sequences we reviewed. This makes training-label mismatches a plausible contributor to the test false alarms.
 
 The two approaches also gave us a shared lead for Phase II. Both pairs traced all 440 test-set rabbit false alarms to the same camera.
+
+## 8. Phase II reflection
+
+Pair B used GenAI in Phase II. We found it most useful once we had a
+specific test in mind. Asking it to explore broadly gave us more leads,
+but also more results to check. See the [Phase II reflection in the AI log](ai-interactions/ai_log_pair_b.md#what-changed-when-the-pairs-switched-roles)
+for more details, including how the two pairs worked and how we changed
+our approach.
