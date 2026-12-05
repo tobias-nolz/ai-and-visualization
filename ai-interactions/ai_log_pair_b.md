@@ -1,6 +1,6 @@
 # AI Interaction Log - Phase 2 (Pair B)
 
-This log tracks our AI interactions during Phase 2 (What did the model learn?) for Group *Lost in latent space*, Pair B (Martin Dallinger `k12205889`, Tobias Nolz `k12311040`). Pair B worked on two parts: **Confusions** (why the background wins, Tobias) and **Hallucinations** (phantom rabbits on Camera 156, Martin). Verbatim prompts are kept as originally typed. The log documents:
+This log tracks our AI interactions during Phase 2 (What did the model learn?) for Group *Lost in latent space*, Pair B (Martin Dallinger `k12205889`, Tobias Nolz `k12311040`). Pair B worked on two parts: **Confusions** (why the background wins, Tobias) and **Hallucinations** (phantom rabbits on Camera 156 (Pair B's remapped ID for dataset location 282), Martin). Verbatim prompts are kept as originally typed. The log documents:
 - The important prompts we used
 - How AI suggestions influenced our decisions
 - Which suggestions were accepted, modified, or rejected, and why
