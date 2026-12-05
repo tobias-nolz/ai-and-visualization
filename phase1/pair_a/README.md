@@ -99,7 +99,7 @@ python phase1/pair_a/src/species_confusion_network.py --predictions "/path/to/pr
 ## English Species Names
 
 - **182 Class Mappings:** English common names are bundled locally for all 182 classes so the dashboard is easy to explore without having to look up Latin taxonomy.
-- **Data Source & License:** Most common names come from the [WiSE-FT iWildCam table](https://github.com/mlfoundations/wise-ft/blob/4639a3919b51b20beae5814bc6722b962d93ae47/src/datasets/iwildcam_metadata/labels.csv), and its [MIT license](phase1/pair_a/data/iwildcam_english_names.LICENSE) is included in our repository.
+- **Data Source & License:** Most common names come from the [WiSE-FT iWildCam table](https://github.com/mlfoundations/wise-ft/blob/4639a3919b51b20beae5814bc6722b962d93ae47/src/datasets/iwildcam_metadata/labels.csv), and its [MIT license](data/iwildcam_english_names.LICENSE) is included in our repository.
 - **Specific Taxonomic Adjustments:**
   - Genus-only categories (such as *Mazama sp.* or *Tayassu sp.*) remain generic rather than guessing a specific species.
   - Two additional species names not covered in WiSE-FT are documented from authoritative biological databases: [Animal Diversity Web](https://animaldiversity.org/accounts/Cercopithecus_ascanius/) for the red-tailed monkey (*Cercopithecus ascanius*) and the [US Geological Survey](https://www.usgs.gov/publications/potamochoerus-porcus-artiodactyla-suidae) for the red river hog (*Potamochoerus porcus*).
