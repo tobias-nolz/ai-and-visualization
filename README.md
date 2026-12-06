@@ -4,7 +4,13 @@
 
 **GenAI reflections** · [Phase I](ai_reflection_midpoint.md) · [Phase II](ai-interactions/ai_log_pair_b.md#what-changed-when-the-pairs-switched-roles)
 
-## Task
+## Key findings
+
+- Swapping the background could change the predicted species for the same animal cut-out.
+- In a manual review of 2,513 training sequence-species pairs, the labeled animal was absent in 25.3% of last frames and 9.2% of first frames.
+- All 440 rabbit false alarms in the test set came from one camera, where a white metadata strip helped trigger them.
+
+## Original project brief
 
 We investigate wildlife species classification using the WILDS iWildCam v2.0 dataset, which contains camera-trap images from different locations across 182 classes, including empty scenes.
 
@@ -19,7 +25,7 @@ Paper: https://arxiv.org/abs/2012.07421
 
 We use a ResNet-50 (PyTorch), pretrained on ImageNet and fine-tuned on WILDS iWildCam using Empirical Risk Minimization (ERM).
 
-Depending on our findings, we may also compare it with an ImageNet-pretrained ResNet-50 without full fine-tuning, using a linear classifier for the iWildCam classes, particularly in Phase II to investigate differences in learned representations.
+In Phase II, we also used a frozen ImageNet ResNet-50 with a linear classifier trained on iWildCam as a control.
 
 Repository: https://github.com/p-lambda/wilds
 
@@ -127,7 +133,7 @@ Furthermore, we implemented an interactive visual audit tool (`hallucinations.py
    ```bash
    python phase1/pair_a/src/hallucinations.py --split test
    ```
-   Generates and opens the standalone interactive HTML gallery at `phase1/pair_a/figures/false_detection_gallery.html`.
+   Writes the standalone interactive HTML gallery to `phase1/pair_a/figures/false_detection_gallery.html`.
 
 ### Phase 1, Pair B:
 #### **Confusion Territories (background swap)**
@@ -155,9 +161,9 @@ Then open the atlas at http://127.0.0.1:8874/ and the labeling tool at http://12
 An interactive notebook ([`neighbor_viewer.ipynb`](phase2/pair_a/notebooks/neighbor_viewer.ipynb)) that investigates background overreliance by comparing the same animal cut-out pasted onto different habitats. For each composite, it retrieves the five closest training images from distinct sequences using cosine similarity over the ResNet-50's embeddings taken from the last layer before the classification head, showing whether the learned representation clusters by animal or by background. For setup and usage details, see the [Phase 2 Pair A README](phase2/pair_a/README.md).
 
 #### **Phantom Rabbit Investigation Notebook**
-During phase 1, we noticed that camera 282 produced an unusually high number of hallucinations (false-positive predictions) for `Sylvilagus brasiliensis`, a species beloning to the rabbit family. Therefore, in phase 2 we investigated why this might happen. \
-We checked the training data, looked at when the predictions occured, and used Grad-CAM to see which features the model focused on during training. Moreover, we performed a trigger occlusion test, which reduced the rabbit hallucinations a lot. The results can be found in the notebook: [`rabbit_hallucination.ipynb`](phase2/pair_a/notebooks/rabbit_hallucination.ipynb). \
-Further detatils are explained in [Phase 2 Pair A README](phase2/pair_a/README.md).
+During phase 1, we noticed that camera 282 produced an unusually high number of hallucinations (false-positive predictions) for `Sylvilagus brasiliensis`, a species belonging to the rabbit family. Therefore, in phase 2 we investigated why this might happen. \
+We checked the training data, looked at when the predictions occurred, and used Grad-CAM to highlight image regions linked to the trained model's rabbit predictions. Covering the suspected trigger reduced false rabbit predictions. The results can be found in the notebook: [`rabbit_hallucination.ipynb`](phase2/pair_a/notebooks/rabbit_hallucination.ipynb). \
+Further details are explained in [Phase 2 Pair A README](phase2/pair_a/README.md).
 
 ### Phase 2, Pair B:
 #### **Confusions: why does the background win? (story page)**
@@ -177,6 +183,9 @@ python phase2/pair_b/src/server.py --port 8875   # then open http://127.0.0.1:88
 ```
 
 ---
+
+<details>
+<summary>Prediction files and baseline metrics</summary>
 
 ### Predictions files
 
@@ -216,3 +225,5 @@ Shared reference for both pairs, using the official WILDS metrics (accuracy and 
 On the evaluation splits, our fine-tuned numbers match the WILDS-reported ones within 0.003 (newer library versions). On `train`, both models reach over 99% accuracy (the probe also near-perfect macro F1): they were trained on these images, so this row measures fit to the training data, not generalization. Regenerate all rows with `make inference && make baselines`; the raw numbers incl. macro recall are in `outputs/baselines.csv`.
 
 ¹ WILDS logs `train` metrics during training epoch 8, while the weights are still being updated; our row evaluates the final model afterwards, so the values differ slightly.
+
+</details>
