@@ -2,6 +2,8 @@
 
 [Final presentation slides (PDF)](docs/final-presentation.pdf)
 
+**GenAI reflections** · [Phase I](ai_reflection_midpoint.md) · [Phase II](ai-interactions/ai_log_pair_b.md#what-changed-when-the-pairs-switched-roles)
+
 ## Task
 
 We investigate wildlife species classification using the WILDS iWildCam v2.0 dataset, which contains camera-trap images from different locations across 182 classes, including empty scenes.
