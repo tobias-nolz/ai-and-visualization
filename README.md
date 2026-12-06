@@ -1,5 +1,7 @@
 # AI and Visualization Lab Project: Visualizing a ResNet-50 on WILDS iWildCam
 
+[Final presentation slides (PDF)](docs/final-presentation.pdf)
+
 ## Task
 
 We investigate wildlife species classification using the WILDS iWildCam v2.0 dataset, which contains camera-trap images from different locations across 182 classes, including empty scenes.
